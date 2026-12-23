@@ -1,5 +1,5 @@
 // Permette di aprire l'app senza connessione e di ricevere gli aggiornamenti.
-const CACHE = 'abitudini-v5';
+const CACHE = 'abitudini-v6';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

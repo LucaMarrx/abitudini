@@ -41,6 +41,48 @@
     .bar-row span.m { width: 34px; }
     .bar { height: 14px; background: #4caf50; border-radius: 4px; }
     .bar-row span.v { min-width: 30px; }
+    .seg { display: flex; background: #1e2228; border-radius: 10px; padding: 4px; margin-bottom: 12px; }
+    .seg button { flex: 1; padding: 9px; border: 0; border-radius: 8px; background: none; color: #9aa4b2; font-size: 15px; }
+    .seg button.on { background: #343a44; color: #e6e9ee; font-weight: 600; }
+    .weeknav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .weeknav button { width: 44px; height: 44px; border: 1px solid #343a44; border-radius: 10px; background: #1e2228; color: #e6e9ee; font-size: 20px; }
+    .weeknav button:disabled { opacity: .3; }
+    .weeknav .lbl { flex: 1; text-align: center; font-weight: 600; font-size: 16px; }
+    .weeknav .lbl small { display: block; font-weight: 400; font-size: 12px; color: #9aa4b2; }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .tile { background: #1e2228; border-radius: 12px; padding: 12px 8px; text-align: center; }
+    .tile .num { font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .tile .num small { font-size: 15px; font-weight: 400; color: #9aa4b2; }
+    .tile .cap { font-size: 12px; color: #9aa4b2; margin-top: 4px; }
+    .delta { font-size: 13px; margin: -2px 0 10px; text-align: center; color: #9aa4b2; }
+    .delta b.su { color: #81c784; } .delta b.giu { color: #ff8a80; }
+    .ctitle { font-weight: 600; font-size: 15px; margin-bottom: 10px; }
+    .sub { font-size: 12px; color: #9aa4b2; }
+    .grid { display: grid; grid-template-columns: 76px repeat(7, 1fr); gap: 4px; align-items: center; font-size: 12px; }
+    .grid .dh { text-align: center; color: #9aa4b2; padding: 2px 0 4px; line-height: 1.25; border-radius: 6px; }
+    .grid .dh b { display: block; color: #e6e9ee; font-size: 13px; }
+    .grid .dh.oggi b, .grid .dh.oggi { color: #c9962c; }
+    .grid .hn { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cell { aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+    .cell.vuota { border: 1px dashed #434a56; }
+    .l0 { background: #2a3038; color: #7d8794; } .l1 { background: #4a3d1c; color: #e6e9ee; }
+    .l2 { background: #6e5720; color: #e6e9ee; } .l3 { background: #937324; color: #fff; }
+    .l4 { background: #b88f28; color: #1a1305; } .l5 { background: #e0b03a; color: #1a1305; }
+    .grid .tot { text-align: center; color: #9aa4b2; padding-top: 4px; }
+    .legenda { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 11px; color: #9aa4b2; flex-wrap: wrap; }
+    .legenda i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+    .hrow { display: grid; grid-template-columns: 76px 1fr 96px; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; }
+    .track { height: 10px; background: #2a3038; border-radius: 5px; overflow: hidden; }
+    .track div { height: 100%; background: #c9962c; border-radius: 5px; }
+    .hrow .val { text-align: right; color: #9aa4b2; white-space: nowrap; }
+    .hrow .val b { color: #e6e9ee; }
+    .serie { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+    .serie .num { font-size: 34px; font-weight: 700; color: #e0b03a; }
+    .riga { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid #2a3038; font-size: 13px; }
+    .riga span:last-child { color: #9aa4b2; text-align: right; }
+    .riga b { color: #e6e9ee; }
+    .vnota { font-size: 13px; padding: 7px 0; border-top: 1px solid #2a3038; }
+    .vnota b { color: #c9962c; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -64,11 +106,47 @@
 
   <!-- SCHERMATA 2: ANDAMENTO -->
   <section id="andamento">
-    <h2>Sforzo per mese (somma dei livelli)</h2>
-    <div class="bars" id="bars"></div>
+    <div class="seg">
+      <button id="vSett" class="on">Settimana</button>
+      <button id="vMese">Mese</button>
+    </div>
 
-    <h2>Dettaglio per abitudine</h2>
-    <div class="noswipe" style="overflow-x:auto"><table id="tabella"></table></div>
+    <!-- VISTA SETTIMANALE -->
+    <div id="vistaSett">
+      <div class="weeknav">
+        <button id="wPrev" aria-label="Settimana precedente">‹</button>
+        <div class="lbl" id="wLbl"></div>
+        <button id="wNext" aria-label="Settimana successiva">›</button>
+      </div>
+      <div class="tiles" id="wTiles"></div>
+      <div class="delta" id="wDelta"></div>
+      <div class="card">
+        <div class="ctitle">Livelli della settimana</div>
+        <div class="grid" id="wGrid"></div>
+        <div class="legenda" id="wLegenda"></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">Giorni attivi per abitudine</div>
+        <div id="wAttivi"></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">Giorni della settimana</div>
+        <div id="wGiorni"></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">Serie in corso <span class="sub">(a oggi, non dipende dalla settimana scelta)</span></div>
+        <div id="wSerie"></div>
+      </div>
+    </div>
+
+    <!-- VISTA MENSILE (provvisoria) -->
+    <div id="vistaMese" style="display:none">
+      <h2>Sforzo per mese (somma dei livelli)</h2>
+      <div class="bars" id="bars"></div>
+
+      <h2>Dettaglio per abitudine</h2>
+      <div class="noswipe" style="overflow-x:auto"><table id="tabella"></table></div>
+    </div>
 
     <h2>Backup dei dati</h2>
     <button class="btn sec" id="exportBtn">Esporta backup</button>
@@ -233,6 +311,7 @@
 
     // ---------- Schermata 2: Andamento ----------
     function aggiornaAndamento() {
+      aggiornaSettimana();
       const dati = leggi();
       const anno = '2027-';
       // somme per mese e abitudine
@@ -274,6 +353,170 @@
               '<td><b>' + giorniAttivi.reduce((a, b) => a + b, 0) + '</b></td></tr>';
       document.getElementById('tabella').innerHTML = html;
     }
+
+    // ---------- Dashboard: vista settimanale ----------
+    const GIORNI = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+    const MESI_MIN = MESI.map(m => m.toLowerCase());
+    const p2 = n => String(n).padStart(2, '0');
+    const dStr = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    const dParse = s => { const a = s.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); };
+    const piu = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    const lunedi = d => piu(d, -((d.getDay() + 6) % 7));
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    // livello salvato (0-5) oppure null se non compilato
+    function liv(dati, giorno, h) {
+      const g = dati[giorno];
+      if (!g || !g[h] || g[h].l === null || g[h].l === undefined) return null;
+      return g[h].l;
+    }
+    function compilato(dati, giorno) { return HABITS.some(h => liv(dati, giorno, h) !== null); }
+    function sforzoGiorno(dati, giorno) { return HABITS.reduce((s, h) => s + (liv(dati, giorno, h) || 0), 0); }
+    function notaGiorno(dati, giorno) {
+      const g = dati[giorno];
+      if (!g) return '';
+      if (g._nota !== undefined) return g._nota;
+      return HABITS.filter(h => g[h] && g[h].n).map(h => h + ': ' + g[h].n).join(' | ');
+    }
+
+    // Serie: giorni consecutivi che rispettano "attivo". Se oggi non è ancora compilato si parte da ieri.
+    function serieCorrente(dati, attivo, presente) {
+      let d = dParse(oggiStr());
+      if (!presente(dStr(d))) d = piu(d, -1);
+      let n = 0;
+      while (attivo(dStr(d))) { n++; d = piu(d, -1); }
+      return n;
+    }
+    function serieRecord(dati, attivo) {
+      let best = 0, run = 0, prev = null;
+      Object.keys(dati).sort().forEach(g => {
+        if (!attivo(g)) { run = 0; prev = null; return; }
+        run = (prev && dStr(piu(dParse(prev), 1)) === g) ? run + 1 : 1;
+        prev = g;
+        if (run > best) best = run;
+      });
+      return best;
+    }
+    const nGiorni = n => n + (n === 1 ? ' giorno' : ' giorni');
+
+    let settimana = lunedi(new Date());
+
+    function aggiornaSettimana() {
+      const dati = leggi();
+      const oggi = oggiStr();
+      const giorni = GIORNI.map((_, i) => dStr(piu(settimana, i)));
+      const prec = GIORNI.map((_, i) => dStr(piu(settimana, i - 7)));
+      const inCorso = giorni.includes(oggi);
+      const fine = piu(settimana, 6);
+
+      // intestazione
+      const stessoMese = settimana.getMonth() === fine.getMonth();
+      document.getElementById('wLbl').innerHTML =
+        settimana.getDate() + (stessoMese ? '' : ' ' + MESI_MIN[settimana.getMonth()]) + ' – ' +
+        fine.getDate() + ' ' + MESI_MIN[fine.getMonth()] + ' ' + fine.getFullYear() +
+        (inCorso ? '<small>settimana in corso</small>' : '');
+      document.getElementById('wNext').disabled = dStr(settimana) >= dStr(lunedi(new Date()));
+
+      // riquadri
+      const sforzo = giorni.reduce((s, g) => s + sforzoGiorno(dati, g), 0);
+      const attivi = giorni.filter(g => sforzoGiorno(dati, g) > 0).length;
+      const toccate = HABITS.filter(h => giorni.some(g => (liv(dati, g, h) || 0) > 0)).length;
+      document.getElementById('wTiles').innerHTML =
+        '<div class="tile"><div class="num">' + sforzo + '</div><div class="cap">Sforzo totale</div></div>' +
+        '<div class="tile"><div class="num">' + attivi + '<small>/7</small></div><div class="cap">Giorni attivi</div></div>' +
+        '<div class="tile"><div class="num">' + toccate + '<small>/' + HABITS.length + '</small></div><div class="cap">Abitudini toccate</div></div>';
+
+      // confronto con la settimana precedente (a parità di giorni se la settimana è in corso)
+      const fino = inCorso ? giorni.indexOf(oggi) + (compilato(dati, oggi) ? 1 : 0) : 7;
+      const base = prec.slice(0, fino).reduce((s, g) => s + sforzoGiorno(dati, g), 0);
+      const haPrec = prec.some(g => compilato(dati, g));
+      const diff = sforzo - base;
+      const dEl = document.getElementById('wDelta');
+      if (!haPrec) {
+        dEl.textContent = 'Nessun dato nella settimana precedente per il confronto';
+      } else {
+        const segno = diff > 0 ? '<b class="su">▲ +' + diff + '</b>' : diff < 0 ? '<b class="giu">▼ ' + diff + '</b>' : '<b>= 0</b>';
+        dEl.innerHTML = segno + ' di sforzo rispetto ' +
+          (inCorso && fino < 7 ? 'agli stessi giorni della settimana scorsa (' + base + ')' : 'alla settimana precedente (' + base + ')');
+      }
+
+      // griglia giorni x abitudini
+      let g = '<div></div>' + giorni.map((gg, i) =>
+        '<div class="dh' + (gg === oggi ? ' oggi' : '') + '" data-g="' + gg + '">' + GIORNI[i] + '<b>' + dParse(gg).getDate() + '</b></div>').join('');
+      HABITS.forEach(h => {
+        g += '<div class="hn">' + h + '</div>' + giorni.map(gg => {
+          const l = liv(dati, gg, h);
+          return l === null ? '<div class="cell vuota" title="Non compilato"></div>'
+                            : '<div class="cell l' + l + '" title="' + esc(SCALA[h][l]) + '">' + l + '</div>';
+        }).join('');
+      });
+      g += '<div class="hn sub">Totale</div>' + giorni.map(gg =>
+        '<div class="tot">' + (compilato(dati, gg) ? sforzoGiorno(dati, gg) : '–') + '</div>').join('');
+      const grid = document.getElementById('wGrid');
+      grid.innerHTML = g;
+      grid.querySelectorAll('.dh').forEach(el => el.onclick = () => {
+        document.getElementById('day').value = el.dataset.g;
+        caricaGiorno();
+        mostra('oggi');
+      });
+      document.getElementById('wLegenda').innerHTML =
+        'Livello 0' + [0, 1, 2, 3, 4, 5].map(l => '<i class="l' + l + '"></i>').join('') + '5' +
+        '<span style="margin-left:8px">▢ tratteggiato = non compilato · tocca un giorno per aprirlo</span>';
+
+      // giorni attivi per abitudine
+      document.getElementById('wAttivi').innerHTML = HABITS.map(h => {
+        const n = giorni.filter(gg => (liv(dati, gg, h) || 0) > 0).length;
+        const s = giorni.reduce((a, gg) => a + (liv(dati, gg, h) || 0), 0);
+        return '<div class="hrow"><div class="hn">' + h + '</div>' +
+               '<div class="track"><div style="width:' + (n / 7 * 100) + '%"></div></div>' +
+               '<div class="val"><b>' + n + '/7</b> · sforzo ' + s + '</div></div>';
+      }).join('');
+
+      // giorno migliore, giorno più debole, note
+      const comp = giorni.filter(gg => compilato(dati, gg));
+      const etichetta = gg => GIORNI[giorni.indexOf(gg)] + ' ' + dParse(gg).getDate();
+      let gh = '';
+      if (!comp.length) {
+        gh = '<div class="sub">Nessun giorno compilato in questa settimana.</div>';
+      } else {
+        const ord = comp.slice().sort((a, b) => sforzoGiorno(dati, b) - sforzoGiorno(dati, a));
+        const top = ord[0], low = ord[ord.length - 1];
+        gh += '<div class="riga"><span>Giorno migliore</span><span><b>' + etichetta(top) + '</b> · sforzo ' + sforzoGiorno(dati, top) + '</span></div>';
+        if (comp.length > 1 && sforzoGiorno(dati, low) < sforzoGiorno(dati, top)) {
+          gh += '<div class="riga"><span>Giorno più debole</span><span><b>' + etichetta(low) + '</b> · sforzo ' + sforzoGiorno(dati, low) + '</span></div>';
+        }
+        gh += '<div class="riga"><span>Giorni compilati</span><span><b>' + comp.length + '/7</b></span></div>';
+        comp.filter(gg => notaGiorno(dati, gg)).forEach(gg => {
+          gh += '<div class="vnota"><b>' + etichetta(gg) + '</b> – ' + esc(notaGiorno(dati, gg)) + '</div>';
+        });
+      }
+      document.getElementById('wGiorni').innerHTML = gh;
+
+      // serie (a oggi)
+      const attTot = gg => sforzoGiorno(dati, gg) > 0;
+      const presTot = gg => compilato(dati, gg);
+      let sh = '<div class="serie"><span class="num">' + serieCorrente(dati, attTot, presTot) + '</span>' +
+               '<span>giorni di fila con almeno un\'attività<br><span class="sub">record: ' + nGiorni(serieRecord(dati, attTot)) + '</span></span></div>';
+      HABITS.forEach(h => {
+        const att = gg => (liv(dati, gg, h) || 0) > 0;
+        const pres = gg => liv(dati, gg, h) !== null;
+        sh += '<div class="riga"><span>' + h + '</span><span><b>' + nGiorni(serieCorrente(dati, att, pres)) + '</b> · record ' + serieRecord(dati, att) + '</span></div>';
+      });
+      document.getElementById('wSerie').innerHTML = sh;
+    }
+
+    document.getElementById('wPrev').onclick = () => { settimana = piu(settimana, -7); aggiornaSettimana(); };
+    document.getElementById('wNext').onclick = () => { settimana = piu(settimana, 7); aggiornaSettimana(); };
+    document.getElementById('wLbl').onclick = () => { settimana = lunedi(new Date()); aggiornaSettimana(); };
+
+    function vista(quale) {
+      document.getElementById('vistaSett').style.display = quale === 'sett' ? '' : 'none';
+      document.getElementById('vistaMese').style.display = quale === 'mese' ? '' : 'none';
+      document.getElementById('vSett').classList.toggle('on', quale === 'sett');
+      document.getElementById('vMese').classList.toggle('on', quale === 'mese');
+    }
+    document.getElementById('vSett').onclick = () => vista('sett');
+    document.getElementById('vMese').onclick = () => vista('mese');
 
     // ---------- Backup ----------
     document.getElementById('exportBtn').onclick = () => {
