@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4e78">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Abitudini 2027</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #f5f6f8; color: #1d2530; padding-bottom: 20px; }
+    header { background: #1f4e78; color: #fff; padding: 14px 16px; font-size: 20px; font-weight: 600; }
+    nav { display: flex; background: #fff; border-bottom: 1px solid #dde; position: sticky; top: 0; }
+    nav button { flex: 1; padding: 14px; border: 0; background: none; font-size: 16px; color: #5b6573; }
+    nav button.on { color: #1f4e78; border-bottom: 3px solid #1f4e78; font-weight: 600; }
+    section { display: none; padding: 12px; }
+    section.on { display: block; }
+    input[type=date] { font-size: 16px; padding: 10px; border: 1px solid #ccd; border-radius: 8px; width: 100%; margin-bottom: 10px; }
+    .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .name { font-weight: 600; font-size: 17px; margin-bottom: 8px; }
+    .levels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .levels button { font-size: 18px; padding: 10px 0; border: 1px solid #c9ced8; border-radius: 8px; background: #fff; }
+    .levels button.on { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+    .desc { font-size: 13px; color: #5b6573; margin-top: 6px; min-height: 16px; }
+    .note { width: 100%; font-size: 15px; padding: 8px; margin-top: 6px; border: 1px solid #ccd; border-radius: 8px; }
+    .btn { width: 100%; font-size: 17px; padding: 14px; border: 0; border-radius: 12px; background: #1f4e78; color: #fff; margin-top: 6px; }
+    .btn.sec { background: #fff; color: #1f4e78; border: 1px solid #1f4e78; }
+    .msg { text-align: center; margin: 10px 0; min-height: 20px; font-size: 15px; }
+    .ok { color: #2e7d32; } .err { color: #c62828; }
+    h2 { font-size: 17px; margin: 14px 0 8px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; font-size: 12px; }
+    th, td { padding: 6px 3px; text-align: center; border-bottom: 1px solid #eee; }
+    th:first-child, td:first-child { text-align: left; }
+    .bars { background: #fff; border-radius: 12px; padding: 10px; }
+    .bar-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; }
+    .bar-row span.m { width: 34px; }
+    .bar { height: 14px; background: #2e7d32; border-radius: 4px; }
+    .bar-row span.v { min-width: 30px; }
+  </style>
+</head>
+<body>
+  <header>Abitudini 2027</header>
+  <nav>
+    <button id="tabOggi" class="on">Oggi</button>
+    <button id="tabAndamento">Andamento</button>
+  </nav>
+
+  <!-- SCHERMATA 1: INSERIMENTO -->
+  <section id="oggi" class="on">
+    <input type="date" id="day">
+    <div id="cards"></div>
+    <button class="btn" id="save">Salva</button>
+    <div class="msg" id="msgOggi"></div>
+  </section>
+
+  <!-- SCHERMATA 2: ANDAMENTO -->
+  <section id="andamento">
+    <h2>Sforzo per mese (somma dei livelli)</h2>
+    <div class="bars" id="bars"></div>
+
+    <h2>Dettaglio per abitudine</h2>
+    <div style="overflow-x:auto"><table id="tabella"></table></div>
+
+    <h2>Backup dei dati</h2>
+    <button class="btn sec" id="exportBtn">Esporta backup</button>
+    <button class="btn sec" id="importBtn" style="margin-top:8px">Importa backup</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <div class="msg" id="msgAnd"></div>
+  </section>
+
+  <script>
+    const KEY = 'abitudini2027';
+    const HABITS = ['Camminare', 'Corda', 'Lettura', 'Piano', 'Sport'];
+    const MESI = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+    const SCALA = {
+      Camminare: ['Nessuna attività','Meno di 10 min','Meno di 15 min','Meno di 25 min','Meno di 30 min','30 min o più'],
+      Corda:     ['Nessuna attività','Meno di 10 min','Meno di 15 min','Meno di 20 min','Meno di 30 min','30 min o più'],
+      Lettura:   ['Nessuna attività','Meno di 10 min','Meno di 20 min','Meno di 30 min','Meno di 60 min','60 min o più'],
+      Piano:     ['Nessuna attività','Meno di 10 min','Meno di 15 min','Meno di 25 min','Meno di 30 min','30 min o più'],
+      Sport:     ['Nessuna attività','Meno di 10 min','Meno di 30 min','Meno di 60 min','Meno di 90 min','90 min o più']
+    };
+
+    // ---------- Memoria (sul telefono) ----------
+    function leggi() {
+      try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function scrivi(dati) {
+      localStorage.setItem(KEY, JSON.stringify(dati));
+    }
+    function oggiStr() {
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+
+    // ---------- Navigazione ----------
+    function mostra(quale) {
+      document.getElementById('oggi').classList.toggle('on', quale === 'oggi');
+      document.getElementById('andamento').classList.toggle('on', quale === 'andamento');
+      document.getElementById('tabOggi').classList.toggle('on', quale === 'oggi');
+      document.getElementById('tabAndamento').classList.toggle('on', quale === 'andamento');
+      if (quale === 'andamento') aggiornaAndamento();
+    }
+    document.getElementById('tabOggi').onclick = () => mostra('oggi');
+    document.getElementById('tabAndamento').onclick = () => mostra('andamento');
+
+    // ---------- Schermata 1: Oggi ----------
+    let stato = {};
+
+    function caricaGiorno() {
+      const giorno = document.getElementById('day').value;
+      const dati = leggi()[giorno] || {};
+      stato = {};
+      const cards = document.getElementById('cards');
+      cards.innerHTML = '';
+      HABITS.forEach(h => {
+        const salvato = dati[h] || { l: null, n: '' };
+        stato[h] = { l: salvato.l, n: salvato.n || '' };
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = '<div class="name">' + h + '</div><div class="levels"></div>' +
+                         '<div class="desc"></div><input class="note" placeholder="Nota (facoltativa)">';
+        const lv = card.querySelector('.levels');
+        const desc = card.querySelector('.desc');
+        const note = card.querySelector('.note');
+        note.value = stato[h].n;
+        note.oninput = () => { stato[h].n = note.value; };
+
+        const aggiorna = () => {
+          lv.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', stato[h].l === i));
+          desc.textContent = stato[h].l === null ? 'Nessun livello scelto' : SCALA[h][stato[h].l];
+        };
+        for (let i = 0; i <= 5; i++) {
+          const b = document.createElement('button');
+          b.textContent = i;
+          b.onclick = () => { stato[h].l = i; aggiorna(); };
+          lv.appendChild(b);
+        }
+        aggiorna();
+        cards.appendChild(card);
+      });
+      document.getElementById('msgOggi').textContent = '';
+    }
+
+    document.getElementById('day').onchange = caricaGiorno;
+
+    document.getElementById('save').onclick = () => {
+      const giorno = document.getElementById('day').value;
+      const mancanti = HABITS.filter(h => stato[h].l === null);
+      const msg = document.getElementById('msgOggi');
+      if (mancanti.length) {
+        msg.className = 'msg err';
+        msg.textContent = 'Scegli un livello per: ' + mancanti.join(', ');
+        return;
+      }
+      const dati = leggi();
+      dati[giorno] = {};
+      HABITS.forEach(h => dati[giorno][h] = { l: stato[h].l, n: stato[h].n });
+      scrivi(dati);
+      msg.className = 'msg ok';
+      msg.textContent = 'Salvato ✓';
+    };
+
+    // ---------- Schermata 2: Andamento ----------
+    function aggiornaAndamento() {
+      const dati = leggi();
+      const anno = '2027-';
+      // somme per mese e abitudine
+      const somme = {};
+      HABITS.forEach(h => { somme[h] = Array(12).fill(0); });
+      const giorniAttivi = Array(12).fill(0);
+      Object.keys(dati).forEach(g => {
+        if (!g.startsWith(anno)) return;
+        const m = parseInt(g.slice(5, 7), 10) - 1;
+        let attivo = false;
+        HABITS.forEach(h => {
+          const v = dati[g][h];
+          if (v && v.l !== null && v.l !== undefined) {
+            somme[h][m] += v.l;
+            if (v.l > 0) attivo = true;
+          }
+        });
+        if (attivo) giorniAttivi[m]++;
+      });
+
+      // grafico a barre: sforzo totale per mese
+      const totMese = MESI.map((_, m) => HABITS.reduce((s, h) => s + somme[h][m], 0));
+      const max = Math.max(1, ...totMese);
+      document.getElementById('bars').innerHTML = MESI.map((nome, m) =>
+        '<div class="bar-row"><span class="m">' + nome + '</span>' +
+        '<div class="bar" style="width:' + (totMese[m] / max * 80) + '%"></div>' +
+        '<span class="v">' + totMese[m] + '</span></div>'
+      ).join('');
+
+      // tabella
+      let html = '<tr><th>Abitudine</th>' + MESI.map(m => '<th>' + m + '</th>').join('') + '<th>Tot</th></tr>';
+      HABITS.forEach(h => {
+        const tot = somme[h].reduce((a, b) => a + b, 0);
+        html += '<tr><td>' + h + '</td>' + somme[h].map(v => '<td>' + v + '</td>').join('') + '<td><b>' + tot + '</b></td></tr>';
+      });
+      const totTutti = totMese.reduce((a, b) => a + b, 0);
+      html += '<tr><td><b>Totale</b></td>' + totMese.map(v => '<td><b>' + v + '</b></td>').join('') + '<td><b>' + totTutti + '</b></td></tr>';
+      html += '<tr><td>Giorni attivi</td>' + giorniAttivi.map(v => '<td>' + v + '</td>').join('') +
+              '<td><b>' + giorniAttivi.reduce((a, b) => a + b, 0) + '</b></td></tr>';
+      document.getElementById('tabella').innerHTML = html;
+    }
+
+    // ---------- Backup ----------
+    document.getElementById('exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(leggi(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'abitudini-backup-' + oggiStr() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      document.getElementById('msgAnd').className = 'msg ok';
+      document.getElementById('msgAnd').textContent = 'Backup esportato. Salvalo in un posto sicuro (es. Drive o email a te stesso).';
+    };
+
+    document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+    document.getElementById('importFile').onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const msg = document.getElementById('msgAnd');
+      const lettore = new FileReader();
+      lettore.onload = () => {
+        try {
+          const importati = JSON.parse(lettore.result);
+          const dati = leggi();
+          Object.keys(importati).forEach(g => dati[g] = importati[g]);
+          scrivi(dati);
+          msg.className = 'msg ok';
+          msg.textContent = 'Backup importato: ' + Object.keys(importati).length + ' giorni.';
+          aggiornaAndamento();
+          caricaGiorno();
+        } catch (err) {
+          msg.className = 'msg err';
+          msg.textContent = 'File non valido.';
+        }
+      };
+      lettore.readAsText(file);
+    };
+
+    // ---------- Avvio ----------
+    document.getElementById('day').value = oggiStr();
+    caricaGiorno();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
