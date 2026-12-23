@@ -14,7 +14,7 @@
     body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #121418; color: #e6e9ee; padding-bottom: 20px; }
     nav { display: flex; background: #1e2228; border-bottom: 1px solid #343a44; position: sticky; top: 0; }
     nav button { flex: 1; padding: 14px; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 16px; color: #9aa4b2; }
-    nav button.on { color: #7fb8ea; border-bottom-color: #7fb8ea; font-weight: 600; }
+    nav button.on { color: #c9962c; border-bottom-color: #c9962c; font-weight: 600; }
     section { display: none; padding: 12px; }
     section.on { display: block; }
     input[type=date] { font-size: 16px; padding: 10px; border: 1px solid #343a44; border-radius: 8px; width: 100%; margin-bottom: 10px; background: #1e2228; color: #e6e9ee; }
@@ -24,8 +24,10 @@
     .levels button { font-size: 13px; line-height: 1.2; padding: 10px 4px; min-height: 48px; border: 1px solid #434a56; border-radius: 8px; background: #262b33; color: #e6e9ee; }
     .levels button.on { background: #c9962c; color: #1a1305; border-color: #c9962c; font-weight: 600; }
     .note { width: 100%; font-size: 15px; padding: 10px; border: 1px solid #343a44; border-radius: 8px; font-family: inherit; min-height: 70px; resize: vertical; background: #262b33; color: #e6e9ee; }
-    .btn { width: 100%; font-size: 17px; padding: 14px; border: 0; border-radius: 12px; background: #2f6fab; color: #fff; margin-top: 6px; }
-    .btn.sec { background: transparent; color: #7fb8ea; border: 1px solid #7fb8ea; }
+    .btn { width: 100%; font-size: 17px; font-weight: 600; padding: 14px; border: 0; border-radius: 12px; background: #b3841f; color: #1a1305; margin-top: 6px; transition: background .2s, transform .1s; }
+    .btn:active { transform: scale(.97); }
+    .btn.fatto { background: #2e7d32; color: #fff; }
+    .btn.sec { background: transparent; color: #c9962c; border: 1px solid #c9962c; font-weight: 400; }
     .btn.red { background: #c62828; color: #fff; margin-top: 10px; }
     .btn.red.armato { background: #7f1414; outline: 2px solid #ff8a80; }
     .msg { text-align: center; margin: 10px 0; min-height: 20px; font-size: 15px; }
@@ -43,8 +45,8 @@
 </head>
 <body>
   <nav>
-    <button id="tabOggi" class="on">Oggi</button>
-    <button id="tabAndamento">Andamento</button>
+    <button id="tabOggi" class="on">Input</button>
+    <button id="tabAndamento">Dashboard</button>
   </nav>
 
   <!-- SCHERMATA 1: INSERIMENTO -->
@@ -66,7 +68,7 @@
     <div class="bars" id="bars"></div>
 
     <h2>Dettaglio per abitudine</h2>
-    <div style="overflow-x:auto"><table id="tabella"></table></div>
+    <div class="noswipe" style="overflow-x:auto"><table id="tabella"></table></div>
 
     <h2>Backup dei dati</h2>
     <button class="btn sec" id="exportBtn">Esporta backup</button>
@@ -110,8 +112,30 @@
     document.getElementById('tabOggi').onclick = () => mostra('oggi');
     document.getElementById('tabAndamento').onclick = () => mostra('andamento');
 
-    // ---------- Schermata 1: Oggi ----------
+    // Cambio schermata con lo swipe orizzontale
+    let tx = null, ty = null;
+    document.addEventListener('touchstart', e => {
+      if (e.target.closest('.noswipe, input, textarea')) { tx = null; return; }
+      tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (tx === null) return;
+      const dx = e.changedTouches[0].clientX - tx;
+      const dy = e.changedTouches[0].clientY - ty;
+      tx = null;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+      mostra(dx < 0 ? 'andamento' : 'oggi');
+    }, { passive: true });
+
+    // ---------- Schermata 1: Input ----------
     let stato = {};
+    let salvaTimer = null;
+    function ripristinaSalva() {
+      clearTimeout(salvaTimer);
+      const btn = document.getElementById('save');
+      btn.textContent = 'Salva';
+      btn.classList.remove('fatto');
+    }
 
     function caricaGiorno() {
       const giorno = document.getElementById('day').value;
@@ -149,6 +173,7 @@
       document.getElementById('nota').value = nota;
       document.getElementById('msgOggi').textContent = '';
       disarmaReset();
+      ripristinaSalva();
     }
 
     document.getElementById('day').onchange = caricaGiorno;
@@ -168,7 +193,14 @@
       HABITS.forEach(h => dati[giorno][h] = { l: stato[h].l });
       scrivi(dati);
       msg.className = 'msg ok';
-      msg.textContent = 'Salvato ✓';
+      msg.textContent = 'Dati salvati per il ' + giorno.split('-').reverse().join('/');
+      // Conferma visiva e tattile
+      const btn = document.getElementById('save');
+      btn.textContent = 'Salvato ✓';
+      btn.classList.add('fatto');
+      if (navigator.vibrate) navigator.vibrate(40);
+      clearTimeout(salvaTimer);
+      salvaTimer = setTimeout(ripristinaSalva, 1800);
     };
 
     // ---------- Reset del giorno (richiede due tocchi) ----------
